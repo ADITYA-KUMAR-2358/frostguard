@@ -1,4 +1,30 @@
 @layer components {
+  .skip-link {
+    position: fixed;
+    left: 12px;
+    top: 12px;
+    z-index: 50;
+    padding: 11px 16px;
+    color: var(--on-action);
+    background: var(--action);
+    border-radius: 10px;
+    transform: translateY(calc(-100% - 20px));
+  }
+  .skip-link:focus {
+    transform: none;
+  }
+  #main-content:focus {
+    outline: none;
+  }
+  :root:lang(en) .landing :is(h1, h2) {
+    font-family: 'Bricolage Grotesque Variable', 'DM Sans Variable', sans-serif;
+    font-weight: 780;
+    letter-spacing: -0.042em;
+  }
+  :root:lang(en) .landing h1 {
+    font-size: clamp(3rem, 5.7vw, 5rem);
+    line-height: 0.99;
+  }
   .topbar .brand > svg {
     box-sizing: content-box;
     color: var(--on-action);
@@ -36,6 +62,24 @@
   }
   .landing .languages {
     flex-wrap: wrap;
+    margin-top: 7px;
+  }
+  .landing .preview-jump {
+    display: inline-flex;
+    justify-content: flex-start;
+    font-size: 15px;
+    margin-top: 12px;
+    text-underline-offset: 4px;
+  }
+  .landing .preview-jump svg {
+    width: 18px;
+    height: 18px;
+  }
+  #forecast-preview,
+  #how,
+  #crops-supported,
+  #faq {
+    scroll-margin-top: 24px;
   }
   .landing .photograph {
     padding: 0;
@@ -154,6 +198,12 @@
     background: var(--page);
     border-inline-start: 1px solid var(--divider);
   }
+  .field-notes.note-high {
+    background: color-mix(in srgb, var(--danger-bg) 50%, var(--surface));
+  }
+  .field-notes.note-medium {
+    background: color-mix(in srgb, var(--caution-bg) 55%, var(--surface));
+  }
   .field-notes h3 {
     margin: 13px 0 6px;
   }
@@ -163,6 +213,28 @@
   }
   .landing #how {
     border-top: 1px solid var(--divider);
+  }
+  .catalog-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 12px 4px;
+  }
+  .catalog-filters button {
+    min-height: 44px;
+    padding-inline: 14px;
+    border: 1px solid var(--outline);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .catalog-filters button:hover {
+    background: var(--page);
+  }
+  .catalog-filters button[aria-pressed='true'] {
+    background: var(--selected);
+    color: var(--action);
+    border-color: var(--action);
   }
   .landing .process article {
     flex-direction: column;
@@ -231,6 +303,9 @@
     }
     .landing .promise h1 {
       font-size: clamp(42px, 11vw, 67px);
+    }
+    :root:lang(en) .landing .promise h1 {
+      font-size: clamp(2.65rem, 10.8vw, 4.5rem);
     }
     .landing .notice {
       padding: 11px;

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRightIcon,
+  ArrowDownIcon,
   FarmIcon,
   MapPinIcon,
   PlantIcon,
@@ -17,16 +18,19 @@ import {
 } from '@phosphor-icons/react'
 import { languages, useFarm } from '../context'
 import { dateKey, sampleNights, stages } from '../farm'
-import { featuredCrops, crops } from '../cropCatalog'
+import { featuredCrops, crops, groups } from '../cropCatalog'
 import CropArt from '../components/CropArt'
 import Voice from '../components/Voice'
 import { RiskLabel } from '../components/Controls'
-import field from '../assets/winter-field.png'
+import { useMotionAccent } from '../components/useMotionAccent'
+import FieldPhoto from '../components/FieldPhoto'
 
 function ForecastPreview() {
   const { t, lang } = useFarm()
   const [selected, select] = useState(0)
   const night = sampleNights[selected]
+  const reading = useRef(null)
+  useMotionAccent(reading, selected, { distance: 4, duration: 0.22, opacity: 0.92 })
   return (
     <section className="wrap section frost-preview" id="forecast-preview">
       <div className="frost-preview-intro">
@@ -67,26 +71,28 @@ function ForecastPreview() {
             </span>
           </div>
         </section>
-        <section className="field-notes" aria-live="polite">
-          <RiskLabel level={night.level}>{t[night.level]}</RiskLabel>
-          <h3>{night.level === 'low' ? t.noAlerts : t.tasks}</h3>
-          {night.level === 'low' ? (
-            <p>
-              <CheckCircleIcon aria-hidden />
-              {t.clear}
-            </p>
-          ) : (
-            <ul>
-              <li>
-                <DropIcon weight="duotone" aria-hidden />
-                {t.water}
-              </li>
-              <li>
-                <PlantIcon weight="duotone" aria-hidden />
-                {t.cover}
-              </li>
-            </ul>
-          )}
+        <section className={'field-notes note-' + night.level} aria-live="polite" aria-atomic="true">
+          <div ref={reading}>
+            <RiskLabel level={night.level}>{t[night.level]}</RiskLabel>
+            <h3>{night.level === 'low' ? t.noAlerts : t.tasks}</h3>
+            {night.level === 'low' ? (
+              <p>
+                <CheckCircleIcon aria-hidden />
+                {t.clear}
+              </p>
+            ) : (
+              <ul>
+                <li>
+                  <DropIcon weight="duotone" aria-hidden />
+                  {t.water}
+                </li>
+                <li>
+                  <PlantIcon weight="duotone" aria-hidden />
+                  {t.cover}
+                </li>
+              </ul>
+            )}
+          </div>
         </section>
       </div>
     </section>
@@ -95,6 +101,11 @@ function ForecastPreview() {
 
 export default function Landing() {
   const { t, openFarm, lang, changeLanguage } = useFarm()
+  const [category, setCategory] = useState('allCrops')
+  const [catalogOpen, setCatalogOpen] = useState(false)
+  const catalog = category === 'allCrops' ? crops : groups[category]
+  const photograph = useRef(null)
+  useMotionAccent(photograph, 0, { distance: 9, duration: 0.42 })
   const signup = (
     <Link className="cta" to="/signup">
       {t.signup}
@@ -116,6 +127,10 @@ export default function Landing() {
                 {t.demo}
               </button>
             </div>
+            <a className="text-link preview-jump" href="#forecast-preview">
+              <ArrowDownIcon aria-hidden />
+              {t.seePreview}
+            </a>
             <div className="languages" role="group" aria-label={t.language}>
               <TranslateIcon aria-hidden />
               {Object.entries(languages).map(([key, name]) => (
@@ -130,8 +145,12 @@ export default function Landing() {
               ))}
             </div>
           </div>
-          <figure className="photograph">
-            <img src={field} alt={t.fieldPhoto} fetchPriority="high" />
+          <figure className="photograph" ref={photograph}>
+            <FieldPhoto
+              sizes="(max-width: 720px) 94vw, (max-width: 1310px) 46vw, 560px"
+              alt={t.fieldPhoto}
+              fetchPriority="high"
+            />
             <div className="notice">
               <div className="snow">
                 <SnowflakeIcon weight="bold" />
@@ -170,35 +189,53 @@ export default function Landing() {
       </section>
       <section className="wrap section crop-catalog" id="crops-supported">
         <h2>{t.supportedCrops}</h2>
-        <div className="catalog-grid">
-          {featuredCrops.map((type) => (
-            <article key={type}>
-              <CropArt type={type} />
-              <div>
-                <h3>{t[type]}</h3>
-                <p>{stages[type] ? t.window + ' · ' + stages[type].join('–') + ' ' + t.weeks : t.area}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-        <details className="mt-5">
+        {!catalogOpen && (
+          <div className="catalog-grid">
+            {featuredCrops.map((type) => (
+              <article key={type}>
+                <CropArt type={type} />
+                <div>
+                  <h3>{t[type]}</h3>
+                  <p>
+                    {stages[type] ? t.window + ' · ' + stages[type].join('–') + ' ' + t.weeks : t.area}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        <details className="mt-5" onToggle={(event) => setCatalogOpen(event.currentTarget.open)}>
           <summary>
             {t.showAllCrops}
             <PlusIcon />
           </summary>
-          <div className="catalog-grid">
-            {crops
-              .filter((type) => !featuredCrops.includes(type))
-              .map((type) => (
+          <div className="catalog-filters" role="group" aria-label={t.supportedCrops}>
+            {['allCrops', ...Object.keys(groups)].map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={category === key}
+                onClick={() => setCategory(key)}
+              >
+                {t[key]}
+              </button>
+            ))}
+          </div>
+          {catalogOpen && (
+            <div className="catalog-grid">
+              {catalog.map((type) => (
                 <article key={type}>
                   <CropArt type={type} />
                   <div>
                     <h3>{t[type]}</h3>
-                    <p>{t.area}</p>
+                    <p>
+                      {stages[type] ? t.window + ' · ' + stages[type].join('–') + ' ' + t.weeks : t.area}
+                    </p>
                   </div>
                 </article>
               ))}
-          </div>
+            </div>
+          )}
           <p>{t.customCropNote}</p>
         </details>
       </section>

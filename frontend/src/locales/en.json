@@ -177,5 +177,8 @@
   "changeCrop": "Change crop",
   "previewHeading": "From forecast to field",
   "previewLead": "Choose an example night to see the frost risk and what the warning would suggest.",
-  "fieldPhoto": "Frost on potato plants at sunrise near a farm worker"
+  "fieldPhoto": "Frost on potato plants at sunrise near a farm worker",
+  "seePreview": "See a sample forecast",
+  "skipContent": "Skip to content",
+  "allCrops": "All crops"
 }

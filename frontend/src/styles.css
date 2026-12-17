@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/noto-sans-devanagari";
 @import "@fontsource-variable/noto-sans-gurmukhi";
 @import "./app.css";

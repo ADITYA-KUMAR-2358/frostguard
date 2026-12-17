@@ -417,14 +417,11 @@
     font-size: 18px;
     font-weight: 650;
   }
-  details[open] svg:first-child {
+  details[open] > summary > svg {
     rotate: 45deg;
   }
   details p {
     padding-block: 10px;
-  }
-  details[open] .audio svg {
-    rotate: none;
   }
   body:has(.access, .dashboard) {
     background: var(--page);

@@ -20,7 +20,7 @@ import MyCrops from './MyCrops'
 import Forecast, { Source } from './Forecast'
 import Alerts, { Tasks } from './Alerts'
 import Profile from './Profile'
-import photo from '../assets/winter-field.png'
+import FieldPhoto from '../components/FieldPhoto'
 
 function Outlook({ nights, index, choose, stale }) {
   const { t, lang } = useFarm()
@@ -98,7 +98,7 @@ function FarmHome({ list }) {
   return (
     <div className="dash-grid">
       <section className={'panel conditions ' + night.level}>
-        <img src={photo} alt="" />
+        <FieldPhoto sizes="(max-width: 900px) 1px, 680px" loading="lazy" />
         <div className="conditions-main">
           <div className="line">
             <strong>{index || weather.source === 'stale' ? date : t.lowTemp}</strong>

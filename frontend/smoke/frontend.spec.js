@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { AxeBuilder } from '@axe-core/playwright'
 import { dateKey } from '../src/farm.js'
 import { indiaDate, shiftDate } from '../src/weather.js'
 
@@ -48,6 +49,11 @@ test('homepage catalog and forecast preview work by keyboard', async ({ page }) 
   await page.locator('#crops-supported summary').click()
   await expect(page.locator('#crops-supported article:visible')).toHaveCount(18)
   await expect(page.locator('#crops-supported article svg')).toHaveCount(18)
+  await button(page, 'Cereals').click()
+  await expect(page.locator('#crops-supported article:visible')).toHaveCount(3)
+  await expect(page.locator('#crops-supported article svg').first()).toHaveCSS('rotate', 'none')
+  await button(page, 'All crops').click()
+  await expect(page.locator('#crops-supported article:visible')).toHaveCount(18)
   const nights = page.locator('.night-picker button')
   await expect(page.locator('.field-notes')).toContainText('High frost risk')
   await nights.nth(1).focus()
@@ -56,6 +62,52 @@ test('homepage catalog and forecast preview work by keyboard', async ({ page }) 
   await nights.last().click()
   await expect(page.locator('.field-notes')).toContainText('No frost expected in this sample.')
   await expect(page.locator('.field-notes li')).toHaveCount(0)
+})
+
+test('accessibility checks pass on public and farmer pages in both themes', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/')
+  const check = async (path) => {
+    await page.goto(path)
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    expect(
+      result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })),
+      path,
+    ).toEqual([])
+  }
+  for (const theme of ['light', 'dark']) {
+    await page.locator('.theme select').selectOption(theme)
+    for (const [path, width] of [
+      ['/', 1366],
+      ['/login', 360],
+      ['/signup', 360],
+    ]) {
+      await page.setViewportSize({ width, height: 820 })
+      await check(path)
+    }
+  }
+  await demo(page)
+  for (const theme of ['light', 'dark']) {
+    await page.locator('.theme select').selectOption(theme)
+    for (const route of tabs) await check('/' + route)
+  }
+})
+
+test('homepage skip link and forecast controls work with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#main-content')).toBeFocused()
+  await page.getByRole('link', { name: 'See a sample forecast' }).click()
+  await expect(page).toHaveURL(/#forecast-preview$/)
+  await page.locator('.night-picker button').last().click()
+  await expect(page.locator('.field-notes')).toContainText('No frost expected in this sample.')
+  await expect(page.locator('.photograph')).not.toHaveAttribute('style', /transform|opacity/)
+  await expect(page.locator('.field-notes > div')).not.toHaveAttribute('style', /transform|opacity/)
 })
 
 test('practice signup, catalog and custom crops, validation and return login', async ({ page }) => {

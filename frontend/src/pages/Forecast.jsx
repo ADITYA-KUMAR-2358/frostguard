@@ -136,13 +136,19 @@ function Chart({ nights, index, select, dates }) {
             {nights.map((n, i) => (
               <button
                 key={n.date}
-                aria-label={[dates[i], values[i] + units[metric], t[n.level]].join(', ')}
+                aria-label={[
+                  i === 7
+                    ? Number(n.date.slice(-2)).toLocaleString(lang + '-IN') + ' ' + dates[i]
+                    : dates[i],
+                  values[i] + units[metric],
+                  t[n.level],
+                ].join(', ')}
                 aria-pressed={i === index}
                 onClick={() => select(i)}
                 onFocus={() => select(i)}
               >
                 <i style={{ top: Math.max(3, Math.min(97, y(values[i]))) + '%' }} />
-                <span>{n.date.slice(-2)}</span>
+                <span>{Number(n.date.slice(-2)).toLocaleString(lang + '-IN')}</span>
               </button>
             ))}
           </div>

@@ -16,7 +16,7 @@ import { dateKey, findPlaces, cropName } from '../farm'
 import { matchCrop } from '../cropCatalog'
 import { Button, Field } from '../components/Controls'
 import CropPicker from '../components/CropPicker'
-import photo from '../assets/winter-field.png'
+import FieldPhoto from '../components/FieldPhoto'
 
 function Shell({ title, step, back, children }) {
   const { t } = useFarm()
@@ -29,7 +29,7 @@ function Shell({ title, step, back, children }) {
     <main className="wrap access">
       <title>{title + ' | FrostGuard'}</title>
       <aside>
-        <img src={photo} alt="" />
+        <FieldPhoto sizes="(max-width: 720px) 94vw, 440px" />
       </aside>
       <section>
         {step && (

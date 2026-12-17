@@ -201,26 +201,31 @@ function Shell() {
   if (inside && !farm) return <Navigate to="/login" replace />
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        {t.skipContent}
+      </a>
       <Header inside={inside} />
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/login" element={<Login />} />
-        {tabs.map(([k]) => (
-          <Route key={k} path={'/' + k} element={<Dashboard key={k} section={k} />} />
-        ))}
-        <Route path="/alerts/:id" element={<Dashboard key="detail" section="alerts" />} />
-        {import.meta.env.DEV && <Route path="/design" element={<DesignSystem />} />}
-        <Route
-          path="*"
-          element={
-            <main className="wrap section">
-              <h1>{t.notFound}</h1>
-              <Link to="/">{t.home}</Link>
-            </main>
-          }
-        />
-      </Routes>
+      <div id="main-content" tabIndex={-1}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/login" element={<Login />} />
+          {tabs.map(([k]) => (
+            <Route key={k} path={'/' + k} element={<Dashboard key={k} section={k} />} />
+          ))}
+          <Route path="/alerts/:id" element={<Dashboard key="detail" section="alerts" />} />
+          {import.meta.env.DEV && <Route path="/design" element={<DesignSystem />} />}
+          <Route
+            path="*"
+            element={
+              <main className="wrap section">
+                <h1>{t.notFound}</h1>
+                <Link to="/">{t.home}</Link>
+              </main>
+            }
+          />
+        </Routes>
+      </div>
       <Install />
     </>
   )
