@@ -22,18 +22,18 @@ import Alerts, { Tasks } from './Alerts'
 import Profile from './Profile'
 import photo from '../assets/winter-field.png'
 
-function Outlook({ nights, index, choose }) {
+function Outlook({ nights, index, choose, stale }) {
   const { t, lang } = useFarm()
   return (
     <section className="panel outlook">
-      <h2>{t.nights}</h2>
+      <h2>{stale ? t.forecast : t.nights}</h2>
       {nights.map(({ level, min }, i) => {
         const Icon = [MoonStarsIcon, CloudMoonIcon, CloudIcon][i]
         return (
           <button key={i} onClick={() => choose(i)} aria-pressed={index === i}>
             <Icon weight="duotone" />
             <span>
-              {i === 0
+              {i === 0 && !stale
                 ? t.tonight
                 : new Date(nights[i].date + 'T12:00').toLocaleDateString(lang + '-IN', {
                     weekday: 'short',
@@ -123,7 +123,7 @@ function FarmHome({ list }) {
         </div>
       </section>
       <div className="side">
-        <Outlook nights={nights} index={index} choose={choose} />
+        <Outlook nights={nights} index={index} choose={choose} stale={weather.source === 'stale'} />
         <Plantings list={list} />
       </div>
       {alert && (

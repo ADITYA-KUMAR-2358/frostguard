@@ -185,7 +185,7 @@ export default function Forecast() {
           [6, 5, 4, 3, 2, 1, 0],
         ].map((group, g) => (
           <div key={g}>
-            <h2>{g ? t.past : t.nights}</h2>
+            <h2>{g ? t.past : weather.source === 'stale' ? t.forecast : t.nights}</h2>
             {group.map((i) => {
               const n = nights[i]
               return (

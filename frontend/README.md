@@ -36,6 +36,8 @@ npm run preview
 
 Vite writes the static build to `dist/`. Configure the hosting service to serve `index.html` for application routes so a direct visit to `/alerts/sample` works after deployment.
 
+For the browser smoke suite, run `npx playwright install chromium` and then `npm run test:smoke`. The suite starts an isolated production preview on port 4189 and uses controlled weather responses. To run against an existing Chrome installation, set `FROSTGUARD_BROWSER=chrome`.
+
 The production build includes the manifest and service worker. Use the preview URL to test installation or offline access. Open it once while online to cache the app. Use HTTPS on a deployed host.
 
 ## Project layout
