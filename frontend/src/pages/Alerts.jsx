@@ -6,6 +6,7 @@ import { latestAlerts } from '../alerts'
 import { describeNight } from '../weather'
 import { RiskLabel } from '../components/Controls'
 import Voice from '../components/Voice'
+import { cropName } from '../farm'
 
 export function Tasks({ alert }) {
   const { t, farm, updateFarm, notify } = useFarm()
@@ -42,8 +43,8 @@ export function Tasks({ alert }) {
 export default function Alerts() {
   const { t, lang, farm, weather, updateFarm } = useFarm()
   const { id } = useParams()
-  const alerts = latestAlerts(farm, weather).sort((a, b) =>
-    b.date.localeCompare(a.date) || (b.created || '').localeCompare(a.created || ''),
+  const alerts = latestAlerts(farm, weather).sort(
+    (a, b) => b.date.localeCompare(a.date) || (b.created || '').localeCompare(a.created || ''),
   )
   const selected = alerts.find((a) => a.id === id)
   useEffect(() => {
@@ -100,10 +101,15 @@ export default function Alerts() {
         <p>
           {t.wind} {selected.wind} m/s · {t.cloud} {selected.cloud}%
         </p>
-        <p>{selected.crops.map((key) => t[key]).join(', ')}</p>
-        <Voice key={selected.id} message={message} auto={!!farm.autoplay} />
+        <p className="wrap-anywhere">{selected.crops.map((key) => cropName(key, t)).join(', ')}</p>
+        {selected.areaOnly && (
+          <p>
+            {t.unknownStage} {t.areaNote}
+          </p>
+        )}
+        <Voice key={selected.id} message={message} tasks={!selected.areaOnly} auto={!!farm.autoplay} />
       </section>
-      <Tasks alert={selected} />
+      {!selected.areaOnly && <Tasks alert={selected} />}
     </div>
   )
 }

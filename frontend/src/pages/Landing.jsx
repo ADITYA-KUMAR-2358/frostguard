@@ -10,9 +10,10 @@ import {
   TranslateIcon,
 } from '@phosphor-icons/react'
 import { languages, useFarm } from '../context'
-import { crops } from '../farm'
-import Voice from '../components/Voice'
+import { stages } from '../farm'
+import { featuredCrops, crops } from '../cropCatalog'
 import CropArt from '../components/CropArt'
+import Voice from '../components/Voice'
 import field from '../assets/winter-field.png'
 
 export default function Landing() {
@@ -85,16 +86,39 @@ export default function Landing() {
           ))}
         </div>
       </section>
-      <section id="supported" className="wrap supported section">
-        <h2>{t.supported}</h2>
-        <div>
-          {crops.map((k) => (
-            <article key={k}>
-              <CropArt type={k} />
-              {t[k]}
+      <section className="wrap section crop-catalog" id="crops-supported">
+        <h2>{t.supportedCrops}</h2>
+        <div className="catalog-grid">
+          {featuredCrops.map((type) => (
+            <article key={type}>
+              <CropArt type={type} />
+              <div>
+                <h3>{t[type]}</h3>
+                <p>{stages[type] ? t.window + ' · ' + stages[type].join('–') + ' ' + t.weeks : t.area}</p>
+              </div>
             </article>
           ))}
         </div>
+        <details className="mt-5">
+          <summary>
+            {t.showAllCrops}
+            <PlusIcon />
+          </summary>
+          <div className="catalog-grid">
+            {crops
+              .filter((type) => !featuredCrops.includes(type))
+              .map((type) => (
+                <article key={type}>
+                  <CropArt type={type} />
+                  <div>
+                    <h3>{t[type]}</h3>
+                    <p>{t.area}</p>
+                  </div>
+                </article>
+              ))}
+          </div>
+          <p>{t.customCropNote}</p>
+        </details>
       </section>
       <section className="wrap section questions" id="faq">
         <div>

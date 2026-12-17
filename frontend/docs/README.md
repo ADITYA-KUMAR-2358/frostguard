@@ -9,9 +9,9 @@ This is the Step 1 plan for a mobile-first web app. The HTML mockup guides the j
 | Screen | Farmer's next action |
 | --- | --- |
 | Homepage | Read a short promise beside the field photo and an example frost warning. Choose **Create free account**, **Try demo farm**, or **Log in** in the header. |
-| Explore | See how forecasts work, check the four supported crops, listen to a sample warning, read FAQs and reach the sign-up button again. |
+| Explore | See how forecasts work, listen to a sample warning, read FAQs and reach the sign-up button again. |
 | Location | Request GPS or search for a village. Confirm the place and district before saving. If GPS is denied, keep search available. |
-| Crops | Select potato, mustard, chickpea or tomato and enter a sowing date for each planting. Allow multiple plantings of the same crop. |
+| Crops | Browse or search the illustrated winter crop catalog, enter a missing crop by name, and add its sowing date. Multiple plantings are supported. Farmers can edit dates and filter plantings by known frost sensitivity. |
 | Account | Enter a username, email and password. Preserve location and crops when moving back. Label practice registration clearly and discard passwords. |
 | Login | Offer the demo farm without credentials. Only present real account authentication as available when the API is connected. |
 
@@ -22,7 +22,7 @@ Use five labelled tabs on mobile. On desktop, use a top navigation bar with avat
 | Destination | Path | Main tasks |
 | --- | --- | --- |
 | Home | `/home` | Check tonight's risk, listen to the warning, complete actions and compare the next three nights. |
-| Forecast | `/forecast` | Explore a temperature chart and a list covering seven past nights and three forecast nights, including tonight. Distinguish past and predicted values. |
+| Forecast | `/forecast` | Explore temperature, wind and cloud cover across seven past and three forecast nights, including tonight. Wind and cloud measurements correspond to the coldest hour. |
 | My crops | `/crops` | Review farm location, add plantings, compare ages and sensitive weeks, and confirm removal of a specific planting. |
 | Alerts | `/alerts` | Browse newest first, see unread status and open a warning at `/alerts/:id`. |
 | Profile | `/profile` | Change location, language, theme, notification permissions and voice autoplay. Reset the demo farm or log out. |

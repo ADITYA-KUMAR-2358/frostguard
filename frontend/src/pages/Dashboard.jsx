@@ -10,7 +10,7 @@ import {
   SunHorizonIcon,
 } from '@phosphor-icons/react'
 import { useFarm } from '../context'
-import { cropStatus } from '../farm'
+import { cropName, cropStatus } from '../farm'
 import { describeNight } from '../weather'
 import { forecastAlert } from '../alerts'
 import { RiskLabel } from '../components/Controls'
@@ -53,17 +53,26 @@ function Plantings({ list }) {
   const { t } = useFarm()
   return (
     <section className="panel plantings">
-      <h2>{t.crops}</h2>
+      <div className="line">
+        <h2>{t.crops}</h2>
+        <Link className="text-link" to="/crops">
+          {t.manageCrops}
+          <ArrowRightIcon aria-hidden />
+        </Link>
+      </div>
+      {!list.length && <p>{t.chooseCrop}</p>}
       {list.map(({ type, sowing, sensitive, days }) => (
         <article key={type + sowing}>
           <CropArt type={type} />
           <div>
-            <h3>{t[type]}</h3>
+            <h3 className="wrap-anywhere">{cropName(type, t)}</h3>
             <small>
               {t.days} · {days}
             </small>
           </div>
-          <span className={sensitive ? 'sensitive' : ''}>{t[sensitive ? 'sensitive' : 'outside']}</span>
+          <span className={sensitive ? 'sensitive' : ''}>
+            {t[sensitive === null ? 'unknownStage' : sensitive ? 'sensitive' : 'outside']}
+          </span>
         </article>
       ))}
     </section>
@@ -93,7 +102,7 @@ function FarmHome({ list }) {
         <div className="conditions-main">
           <div className="line">
             <strong>{index || weather.source === 'stale' ? date : t.lowTemp}</strong>
-            {alert && <Voice message={message} />}
+            {alert && <Voice message={message} tasks={!alert.areaOnly} />}
           </div>
           <div className="temp">
             <b>{night.min}°C</b>
@@ -119,7 +128,13 @@ function FarmHome({ list }) {
       </div>
       {alert && (
         <>
-          <Tasks alert={alert} />
+          {alert.areaOnly ? (
+            <p className="panel">
+              {t.unknownStage} {t.areaNote}
+            </p>
+          ) : (
+            <Tasks alert={alert} />
+          )}
           <Link className="text-link" to={'/alerts/' + alert.id}>
             {t.details}
             <ArrowRightIcon />

@@ -99,8 +99,12 @@ function Header({ inside }) {
     }
   }, [])
   useEffect(() => setOpen(false), [pathname])
-  const links = ['how', 'supported', 'faq'].map((k) => (
-    <a key={k} onClick={() => setOpen(false)} href={'#' + k}>
+  const links = ['how', 'supportedCrops', 'faq'].map((k) => (
+    <a
+      key={k}
+      onClick={() => setOpen(false)}
+      href={k === 'supportedCrops' ? '#crops-supported' : '#' + k}
+    >
       {t[k]}
     </a>
   ))
@@ -205,7 +209,7 @@ function Shell() {
         {tabs.map(([k]) => (
           <Route key={k} path={'/' + k} element={<Dashboard key={k} section={k} />} />
         ))}
-      <Route path="/alerts/:id" element={<Dashboard key="detail" section="alerts" />} />
+        <Route path="/alerts/:id" element={<Dashboard key="detail" section="alerts" />} />
         {import.meta.env.DEV && <Route path="/design" element={<DesignSystem />} />}
         <Route
           path="*"

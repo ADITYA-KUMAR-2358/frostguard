@@ -1,5 +1,7 @@
+import { crops } from './cropCatalog.js'
 export const stages = { potato: [2, 12], mustard: [6, 12], chickpea: [8, 14], tomato: [0, 16] }
-export const crops = Object.keys(stages)
+export const stageWindow = (type) => (Object.hasOwn(stages, type) ? stages[type] : null)
+export const cropName = (type, labels) => (crops.includes(type) ? labels[type] : type)
 export const dateKey = (daysAgo = 0) => {
   const date = new Date()
   date.setDate(date.getDate() - daysAgo)
@@ -8,9 +10,9 @@ export const dateKey = (daysAgo = 0) => {
 
 export function cropStatus(crop) {
   const days = Math.round((Date.parse(dateKey()) - Date.parse(crop.sowing)) / 86400000)
-  const [from, to] = stages[crop.type]
+  const window = stageWindow(crop.type)
   const week = Math.floor(days / 7)
-  return { ...crop, days, sensitive: week >= from && week <= to }
+  return { ...crop, days, sensitive: window ? week >= window[0] && week <= window[1] : null }
 }
 
 export function demoFarm() {

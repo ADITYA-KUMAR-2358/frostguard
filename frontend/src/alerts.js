@@ -4,12 +4,14 @@ import { grid } from './weather.js'
 export function forecastAlert(farm, weather) {
   if (['fallback', 'stale'].includes(weather.source) || !weather.nights) return null
   const night = weather.nights[7]
-  const crops = [...new Set(farm.plantings.filter((c) => cropStatus(c).sensitive).map((c) => c.type))]
+  const statuses = farm.plantings.map(cropStatus)
+  const crops = [...new Set(statuses.filter((c) => c.sensitive !== false).map((c) => c.type))]
   if (!crops.length || night.level === 'low') return null
   return {
     ...night,
     id: 'forecast-' + night.date + '-' + (grid(farm.place) || 'demo'),
     crops,
+    areaOnly: statuses.every(c => c.sensitive !== true),
     source: weather.source,
     place: farm.place?.name,
   }

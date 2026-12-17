@@ -4,6 +4,7 @@
 @import "@fontsource-variable/noto-sans-gurmukhi";
 @import "./app.css";
 @import "./weather.css";
+@import "./catalog.css";
 
 @theme {
   --font-sans: "DM Sans Variable", "Noto Sans Devanagari Variable", "Noto Sans Gurmukhi Variable", sans-serif;

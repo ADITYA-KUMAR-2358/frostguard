@@ -12,9 +12,10 @@ import {
   ArrowRightIcon,
 } from '@phosphor-icons/react'
 import { useFarm } from '../context'
-import { dateKey, crops, findPlaces } from '../farm'
+import { dateKey, findPlaces, cropName } from '../farm'
+import { matchCrop } from '../cropCatalog'
 import { Button, Field } from '../components/Controls'
-import CropArt from '../components/CropArt'
+import CropPicker from '../components/CropPicker'
 import photo from '../assets/winter-field.png'
 
 function Shell({ title, step, back, children }) {
@@ -158,51 +159,60 @@ export function LocationStep({ place, choose, next }) {
 
 export function CropStep({ plantings, change, next }) {
   const { t, lang, notify } = useFarm()
-  const [type, setType] = useState('potato')
+  const [type, setType] = useState('')
   const [date, setDate] = useState('')
   const [error, setError] = useState('')
   const [removing, setRemoving] = useState(null)
   const confirm = useRef(null)
+  const [pickerId, setPickerId] = useState(0)
   function add(showFeedback = true) {
+    const name = type.trim().replace(/\s+/g, ' ').normalize('NFC')
+    const crop = matchCrop(name, t) || name
+    if (!crop) {
+      setError('cropErr')
+      return false
+    }
     if (!date || date > dateKey() || date < '1900-01-01') {
       setError('dateErr')
       return false
     }
-    if (plantings.some((p) => p.type === type && p.sowing === date)) {
+    if (
+      plantings.some((p) => p.type.toLocaleLowerCase() === crop.toLocaleLowerCase() && p.sowing === date)
+    ) {
       setError('duplicate')
       return false
     }
-    change([...plantings, { type, sowing: date }])
+    change([...plantings, { type: crop, sowing: date }])
+    setType('')
     setDate('')
     setError('')
+    setPickerId((value) => value + 1)
     if (showFeedback) notify('added')
     return true
   }
   return (
     <>
       <p>{t.plantDesc}</p>
-      <div className="choices">
-        {crops.map((c) => (
-          <button
-            key={c}
-            aria-pressed={type === c}
-            onClick={() => {
-              setType(c)
-              setError('')
-            }}
-          >
-            <CropArt type={c} />
-            {t[c]}
-          </button>
-        ))}
-      </div>
+      <CropPicker
+        key={pickerId}
+        value={type}
+        onChange={(value) => {
+          setType(value)
+          setError('')
+        }}
+      />
+      {error === 'cropErr' && (
+        <p className="error" role="alert">
+          {t.cropErr}
+        </p>
+      )}
       <Field
         label={t.sown}
         type="date"
         value={date}
         min="1900-01-01"
         max={dateKey()}
-        error={t[error]}
+        error={error !== 'cropErr' ? t[error] : undefined}
         onChange={(e) => {
           setDate(e.target.value)
           setError('')
@@ -216,10 +226,10 @@ export function CropStep({ plantings, change, next }) {
           {plantings.map((p, index) => (
             <div key={p.type + p.sowing} className="line">
               <span>
-                {t[p.type]} · {new Date(p.sowing + 'T12:00').toLocaleDateString(lang + '-IN')}
+                {cropName(p.type, t)} · {new Date(p.sowing + 'T12:00').toLocaleDateString(lang + '-IN')}
               </span>
               <button
-                aria-label={t.remove + ' ' + t[p.type]}
+                aria-label={t.remove + ' ' + cropName(p.type, t)}
                 onClick={() => {
                   setRemoving(index)
                   confirm.current.showModal()
@@ -231,7 +241,7 @@ export function CropStep({ plantings, change, next }) {
           ))}
           <dialog ref={confirm} aria-label={t.remove}>
             <h3>
-              {t.remove} {t[plantings[removing]?.type]}?
+              {t.remove} {plantings[removing] && cropName(plantings[removing].type, t)}?
             </h3>
             <p>{plantings[removing]?.sowing}</p>
             <div className="actions">
@@ -252,7 +262,7 @@ export function CropStep({ plantings, change, next }) {
           <Button
             onClick={() => {
               notify(null)
-              if (date && !add(false)) return
+              if ((date || type) && !add(false)) return
               if (!date && !plantings.length) return setError('chooseCrop')
               next()
             }}

@@ -1,3 +1,6 @@
+import { PlantIcon } from '@phosphor-icons/react'
+import winterArt from './WinterCropArt'
+
 const art = {
   potato: (
     <>
@@ -61,9 +64,15 @@ const art = {
   ),
 }
 export default function CropArt({ type }) {
+  const illustration = Object.hasOwn(art, type)
+    ? art[type]
+    : Object.hasOwn(winterArt, type)
+      ? winterArt[type]
+      : null
+  if (!illustration) return <PlantIcon className="crop-art text-action" weight="duotone" aria-hidden />
   return (
     <svg viewBox="0 0 64 64" className="crop-art" aria-hidden>
-      {art[type]}
+      {illustration}
     </svg>
   )
 }

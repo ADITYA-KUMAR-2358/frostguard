@@ -10,6 +10,7 @@ Choose **Try demo farm** on the homepage to open a sample farmer dashboard. Use 
 - GPS is optional. Kheri, Karnal and a few nearby places can be selected locally. Other search terms go to Open-Meteo for place lookup. Location is sent for weather lookup after confirmation.
 - Profile provides a frost simulation for the demo farm. With permission, the app can show a test notification on the same device. Automatic server delivery requires a backend.
 - Speech playback and autoplay depend on browser permissions and installed voices. The homepage FAQ and Alerts provide text versions.
+- The illustrated winter crop catalog includes wheat, barley, oats, pulses, oilseeds and winter vegetables. Farmers can add crops by name. Crop age uses the saved sowing date. The original four crops have reference growth windows. Other crops use the area forecast until a crop-specific window is available.
 
 ## Local development
 
