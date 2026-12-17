@@ -1,0 +1,367 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  ArrowLeftIcon,
+  CrosshairIcon,
+  MagnifyingGlassIcon,
+  FarmIcon,
+  MapPinIcon,
+  TrashIcon,
+  CheckCircleIcon,
+  PlusIcon,
+  ArrowRightIcon,
+} from '@phosphor-icons/react'
+import { useFarm } from '../context'
+import { dateKey, crops, findPlaces } from '../farm'
+import { Button, Field } from '../components/Controls'
+import CropArt from '../components/CropArt'
+import photo from '../assets/winter-field.png'
+
+function Shell({ title, step, back, children }) {
+  const { t } = useFarm()
+  const heading = useRef(null)
+  useEffect(() => {
+    heading.current.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [step])
+  return (
+    <main className="wrap access">
+      <title>{title + ' | FrostGuard'}</title>
+      <aside>
+        <img src={photo} alt="" />
+      </aside>
+      <section>
+        {step && (
+          <div className="steps">
+            <button onClick={back}>
+              <ArrowLeftIcon />
+              {t.back}
+            </button>
+            <progress max="3" value={step} />
+            <span>{step} / 3</span>
+          </div>
+        )}
+        <h1 tabIndex={-1} ref={heading}>
+          {title}
+        </h1>
+        {children}
+      </section>
+    </main>
+  )
+}
+
+function LocationStep({ place, choose, next }) {
+  const { t, lang } = useFarm()
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState([])
+  const [pending, setPending] = useState('')
+  const [error, setError] = useState('')
+  const request = useRef(null)
+  useEffect(() => () => request.current?.abort(), [])
+  function begin(kind) {
+    request.current?.abort()
+    request.current = new AbortController()
+    setPending(kind)
+    setResults([])
+    setError('')
+    choose(null)
+    return request.current.signal
+  }
+  async function search(e) {
+    e.preventDefault()
+    const signal = begin('search')
+    try {
+      const list = await findPlaces(query.trim(), lang, signal)
+      if (signal.aborted) return
+      setResults(list)
+      if (!list.length) setError('placeErr')
+    } catch {
+      if (!signal.aborted) setError('placeErr')
+    } finally {
+      if (!signal.aborted) setPending('')
+    }
+  }
+  function gps() {
+    const signal = begin('gps')
+    function fail() {
+      if (signal.aborted) return
+      setPending('')
+      setError('gpsErr')
+    }
+    if (!navigator.geolocation) return fail()
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (signal.aborted) return
+        const { latitude: lat, longitude: lon } = coords
+        choose({ lat, lon, name: lat.toFixed(4) + ', ' + lon.toFixed(4) })
+        setPending('')
+      },
+      fail,
+      { timeout: 10000 },
+    )
+  }
+  return (
+    <>
+      <p>{t.locateDesc}</p>
+      <form onSubmit={search}>
+        <Field
+          label={t.village}
+          value={query}
+          placeholder={t.kheri}
+          onChange={(e) => {
+            begin('')
+            setQuery(e.target.value)
+          }}
+        />
+        <div className="actions">
+          <Button type="submit" icon={MagnifyingGlassIcon} busy={pending === 'search'}>
+            {t.search}
+          </Button>
+          <Button icon={CrosshairIcon} variant="secondary" busy={pending === 'gps'} onClick={gps}>
+            {t.gps}
+          </Button>
+        </div>
+      </form>
+      {error && (
+        <p className="error" role="alert">
+          {t[error]}
+        </p>
+      )}
+      <div className="places">
+        {results.map((p) => (
+          <button
+            key={p.lat + ',' + p.lon}
+            aria-pressed={place === p}
+            onClick={() => {
+              choose(p)
+              setError('')
+            }}
+          >
+            {place === p ? <CheckCircleIcon weight="fill" /> : <MapPinIcon />}
+            {p.name}
+          </button>
+        ))}
+        {place && !results.includes(place) && (
+          <strong>
+            <MapPinIcon />
+            {place.name}
+          </strong>
+        )}
+      </div>
+      <Button onClick={() => (place ? next() : setError('selectPlace'))} disabled={!!pending}>
+        {t.confirm}
+      </Button>
+    </>
+  )
+}
+
+function CropStep({ plantings, change, next }) {
+  const { t, lang, notify } = useFarm()
+  const [type, setType] = useState('potato')
+  const [date, setDate] = useState('')
+  const [error, setError] = useState('')
+  const [removing, setRemoving] = useState(null)
+  const confirm = useRef(null)
+  function add(showFeedback = true) {
+    if (!date || date > dateKey() || date < '1900-01-01') {
+      setError('dateErr')
+      return false
+    }
+    if (plantings.some((p) => p.type === type && p.sowing === date)) {
+      setError('duplicate')
+      return false
+    }
+    change([...plantings, { type, sowing: date }])
+    setDate('')
+    setError('')
+    if (showFeedback) notify('added')
+    return true
+  }
+  return (
+    <>
+      <p>{t.plantDesc}</p>
+      <div className="choices">
+        {crops.map((c) => (
+          <button
+            key={c}
+            aria-pressed={type === c}
+            onClick={() => {
+              setType(c)
+              setError('')
+            }}
+          >
+            <CropArt type={c} />
+            {t[c]}
+          </button>
+        ))}
+      </div>
+      <Field
+        label={t.sown}
+        type="date"
+        value={date}
+        min="1900-01-01"
+        max={dateKey()}
+        error={t[error]}
+        onChange={(e) => {
+          setDate(e.target.value)
+          setError('')
+        }}
+      />
+      <Button variant="secondary" icon={PlusIcon} onClick={() => add()}>
+        {t.add}
+      </Button>
+      {plantings.map((p, index) => (
+        <div key={p.type + p.sowing} className="line">
+          <span>
+            {t[p.type]} · {new Date(p.sowing + 'T12:00').toLocaleDateString(lang + '-IN')}
+          </span>
+          <button
+            aria-label={t.remove + ' ' + t[p.type]}
+            onClick={() => {
+              setRemoving(index)
+              confirm.current.showModal()
+            }}
+          >
+            <TrashIcon />
+          </button>
+        </div>
+      ))}
+      <dialog ref={confirm} aria-label={t.remove}>
+        <h3>
+          {t.remove} {t[plantings[removing]?.type]}?
+        </h3>
+        <p>{plantings[removing]?.sowing}</p>
+        <div className="actions">
+          <Button variant="secondary" onClick={() => confirm.current.close()}>
+            {t.cancel}
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              change(plantings.filter((_, i) => i !== removing))
+              confirm.current.close()
+            }}
+          >
+            {t.remove}
+          </Button>
+        </div>
+      </dialog>
+      <Button
+        onClick={() => {
+          notify(null)
+          if (date && !add(false)) return
+          if (!date && !plantings.length) return setError('chooseCrop')
+          next()
+        }}
+      >
+        {t.next}
+      </Button>
+    </>
+  )
+}
+
+function Account({ data }) {
+  const { t, openFarm, hasFarm } = useFarm()
+  const [errors, setErrors] = useState({})
+  function submit(e) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const fields = form.elements
+    const email = fields.email.value.trim().toLowerCase()
+    const issues = {}
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) issues.email = 'emailErr'
+    else if (data && hasFarm(email)) issues.email = 'exists'
+    else if (!data && !hasFarm(email)) issues.email = 'missing'
+    if (data) {
+      if (!fields.username.value.trim()) issues.username = 'nameErr'
+      if (fields.password.value.length < 8) issues.password = 'pwErr'
+    }
+    setErrors(issues)
+    const first = Object.keys(issues)[0]
+    if (first) return fields[first].focus()
+    if (data) {
+      fields.password.value = ''
+      openFarm(email, { ...data, name: fields.username.value.trim(), email })
+    } else openFarm(email)
+  }
+  return (
+    <>
+      <p className="practice">
+        <b>{t.practice}. </b>
+        {data ? t.disclaimer : t.resume}
+      </p>
+      <form
+        noValidate
+        onSubmit={submit}
+        onChange={(e) => setErrors({ ...errors, [e.target.name]: null })}
+      >
+        {data && (
+          <Field
+            label={t.name}
+            name="username"
+            autoComplete="off"
+            maxLength={50}
+            error={t[errors.username]}
+          />
+        )}
+        <Field type="email" label={t.email} autoComplete="email" name="email" error={t[errors.email]} />
+        {data && (
+          <Field
+            type="password"
+            label={t.password}
+            name="password"
+            autoComplete="new-password"
+            hint={t.pwErr}
+            error={t[errors.password]}
+          />
+        )}
+        <Button type="submit">
+          {data ? t.signup : t.login}
+          <ArrowRightIcon />
+        </Button>
+      </form>
+      {!data && (
+        <>
+          <div className="or">{t.or}</div>
+          <Button variant="secondary" icon={FarmIcon} onClick={() => openFarm('demo')}>
+            {t.demo}
+          </Button>
+        </>
+      )}
+      <Link className="text-link" to={data ? '/login' : '/signup'}>
+        {data ? t.login : t.signup}
+      </Link>
+    </>
+  )
+}
+
+export function Login() {
+  const { t } = useFarm()
+  return (
+    <Shell title={t.welcome}>
+      <Account />
+    </Shell>
+  )
+}
+
+export function Signup() {
+  const navigate = useNavigate()
+  const { t, notify } = useFarm()
+  const [step, setStep] = useState(1)
+  const [place, setPlace] = useState(null)
+  const [plantings, setPlantings] = useState([])
+  return (
+    <Shell
+      title={[null, t.locate, t.plant, t.account][step]}
+      step={step}
+      back={() => {
+        notify(null)
+        step === 1 ? navigate('/') : setStep(step - 1)
+      }}
+    >
+      {step === 1 && <LocationStep place={place} choose={setPlace} next={() => setStep(2)} />}
+      {step === 2 && <CropStep plantings={plantings} change={setPlantings} next={() => setStep(3)} />}
+      {step === 3 && <Account data={{ place, plantings }} />}
+    </Shell>
+  )
+}
