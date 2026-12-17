@@ -21,6 +21,7 @@ import Landing from './pages/Landing'
 import { Signup, Login } from './pages/Access'
 import Dashboard from './pages/Dashboard'
 import DesignSystem from './pages/DesignSystem'
+import Install from './components/Install'
 
 const tabs = [
   ['home', HouseIcon],
@@ -204,7 +205,7 @@ function Shell() {
         {tabs.map(([k]) => (
           <Route key={k} path={'/' + k} element={<Dashboard key={k} section={k} />} />
         ))}
-        <Route path="/alerts/:id" element={<Dashboard section="alerts" />} />
+      <Route path="/alerts/:id" element={<Dashboard key="detail" section="alerts" />} />
         {import.meta.env.DEV && <Route path="/design" element={<DesignSystem />} />}
         <Route
           path="*"
@@ -216,6 +217,7 @@ function Shell() {
           }
         />
       </Routes>
+      <Install />
     </>
   )
 }

@@ -4,11 +4,12 @@ Choose **Try demo farm** on the homepage to open a sample farmer dashboard. Use 
 
 ## Preview limits
 
-- The three-night forecast, frost warnings and tasks are illustrative. There is no live forecast or automatic delivery yet.
+- The default demo farm illustrates frost conditions. Saving a location enables Open-Meteo area weather. FrostGuard shows seven previous nights and three upcoming nights, using the coldest hour between 6 pm and 7 am IST. The forecast is cached by area for four hours. Example weather and offline saved forecasts carry separate warnings.
 - Use fictional details. Practice accounts are local to this browser. Anyone using this browser can reopen a practice farm with its email. Passwords are discarded and there is no server authentication.
 - Confirmed location, name, email, crops and checklist progress persist in local storage. Log out ends the session. Clear site data to remove saved farms.
-- GPS is optional. Kheri, Karnal and a few nearby places work offline once the page is open. Other search terms go to Open-Meteo for place lookup. Weather remains sample data.
-- Speech playback depends on browser and device voices. The homepage FAQ and Alerts provide text versions.
+- GPS is optional. Kheri, Karnal and a few nearby places can be selected locally. Other search terms go to Open-Meteo for place lookup. Location is sent for weather lookup after confirmation.
+- Profile provides a frost simulation for the demo farm. With permission, the app can show a test notification on the same device. Automatic server delivery requires a backend.
+- Speech playback and autoplay depend on browser permissions and installed voices. The homepage FAQ and Alerts provide text versions.
 
 ## Local development
 
@@ -32,6 +33,8 @@ npm run preview
 ```
 
 Vite writes the static build to `dist/`. Configure the hosting service to serve `index.html` for application routes so a direct visit to `/alerts/sample` works after deployment.
+
+The production build includes the manifest and service worker. Use the preview URL to test installation or offline access. Open it once while online to cache the app. Use HTTPS on a deployed host.
 
 ## Project layout
 

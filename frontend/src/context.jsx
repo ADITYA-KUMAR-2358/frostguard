@@ -6,6 +6,8 @@ import hi from './locales/hi.json'
 import pa from './locales/pa.json'
 import mr from './locales/mr.json'
 import { demoFarm } from './farm'
+import useWeather from './useWeather'
+import { forecastAlert } from './alerts'
 
 export const languages = { en: 'English', hi: 'हिंदी', mr: 'मराठी', pa: 'ਪੰਜਾਬੀ' }
 export const words = { en, hi, mr, pa }
@@ -72,6 +74,13 @@ export function FarmProvider({ children }) {
     navigate('/', { replace: true })
   }
   const farm = farms[active]
+  const weather = useWeather(farm?.place)
+  useEffect(() => {
+    if (!farm) return
+    const alert = forecastAlert(farm, weather)
+    if (!alert || farm.history?.some((item) => item.id === alert.id)) return
+    updateFarm({ history: [alert, ...(farm.history || [])].slice(0, 50) })
+  }, [active, farm, weather.nights, weather.source])
   return (
     <Context.Provider
       value={{
@@ -80,12 +89,13 @@ export function FarmProvider({ children }) {
         changeLanguage,
         notify,
         farm,
+        weather,
         updateFarm,
         openFarm,
         hasFarm: (id) => Object.hasOwn(farms, id),
         logout,
         username: farm?.demo ? t.ramesh : farm?.name,
-        location: farm?.demo ? t.kheri : farm?.place.name,
+        location: farm?.place?.name || t.kheri,
       }}
     >
       {children}

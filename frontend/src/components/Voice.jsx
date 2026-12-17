@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { SpeakerHighIcon, StopCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useFarm, languages, words } from '../context'
 
-export default function Voice({ tasks = true }) {
+export default function Voice({ tasks = true, message, auto = false }) {
   const { lang, t } = useFarm()
   const speech = window.speechSynthesis
   const [playing, setPlaying] = useState(false)
@@ -19,8 +19,9 @@ export default function Voice({ tasks = true }) {
   useEffect(() => {
     setFallback(null)
     speech?.getVoices()
+    if (auto) speak(lang)
     return stop
-  }, [lang])
+  }, [lang, auto, message])
 
   function speak(code) {
     if (playing) return stop()
@@ -35,7 +36,9 @@ export default function Voice({ tasks = true }) {
     if (voices.length && !find(code)) return fail()
     const copy = words[code]
     const msg = new SpeechSynthesisUtterance(
-      [copy.warning, ...(tasks ? [copy.water, copy.cover] : [])].join(' '),
+      [message ? message(copy, code) : copy.warning, ...(tasks ? [copy.water, copy.cover] : [])].join(
+        '. ',
+      ),
     )
     msg.lang = code + '-IN'
     if (find(code)) msg.voice = find(code)
@@ -76,7 +79,9 @@ export default function Voice({ tasks = true }) {
               {languages[l]}
             </button>
           ))}
-          <p>{t.warning} {tasks && [t.water, t.cover].join('. ')}</p>
+          <p>
+            {message ? message(t, lang) : t.warning} {tasks && [t.water, t.cover].join('. ')}
+          </p>
         </div>
       )}
     </div>

@@ -50,7 +50,7 @@ function Shell({ title, step, back, children }) {
   )
 }
 
-function LocationStep({ place, choose, next }) {
+export function LocationStep({ place, choose, next }) {
   const { t, lang } = useFarm()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
@@ -103,6 +103,7 @@ function LocationStep({ place, choose, next }) {
   return (
     <>
       <p>{t.locateDesc}</p>
+      <small>{t.areaNote}</small>
       <form onSubmit={search}>
         <Field
           label={t.village}
@@ -155,7 +156,7 @@ function LocationStep({ place, choose, next }) {
   )
 }
 
-function CropStep({ plantings, change, next }) {
+export function CropStep({ plantings, change, next }) {
   const { t, lang, notify } = useFarm()
   const [type, setType] = useState('potato')
   const [date, setDate] = useState('')
@@ -210,52 +211,56 @@ function CropStep({ plantings, change, next }) {
       <Button variant="secondary" icon={PlusIcon} onClick={() => add()}>
         {t.add}
       </Button>
-      {plantings.map((p, index) => (
-        <div key={p.type + p.sowing} className="line">
-          <span>
-            {t[p.type]} · {new Date(p.sowing + 'T12:00').toLocaleDateString(lang + '-IN')}
-          </span>
-          <button
-            aria-label={t.remove + ' ' + t[p.type]}
-            onClick={() => {
-              setRemoving(index)
-              confirm.current.showModal()
-            }}
-          >
-            <TrashIcon />
-          </button>
-        </div>
-      ))}
-      <dialog ref={confirm} aria-label={t.remove}>
-        <h3>
-          {t.remove} {t[plantings[removing]?.type]}?
-        </h3>
-        <p>{plantings[removing]?.sowing}</p>
-        <div className="actions">
-          <Button variant="secondary" onClick={() => confirm.current.close()}>
-            {t.cancel}
-          </Button>
+      {next && (
+        <>
+          {plantings.map((p, index) => (
+            <div key={p.type + p.sowing} className="line">
+              <span>
+                {t[p.type]} · {new Date(p.sowing + 'T12:00').toLocaleDateString(lang + '-IN')}
+              </span>
+              <button
+                aria-label={t.remove + ' ' + t[p.type]}
+                onClick={() => {
+                  setRemoving(index)
+                  confirm.current.showModal()
+                }}
+              >
+                <TrashIcon />
+              </button>
+            </div>
+          ))}
+          <dialog ref={confirm} aria-label={t.remove}>
+            <h3>
+              {t.remove} {t[plantings[removing]?.type]}?
+            </h3>
+            <p>{plantings[removing]?.sowing}</p>
+            <div className="actions">
+              <Button variant="secondary" onClick={() => confirm.current.close()}>
+                {t.cancel}
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  change(plantings.filter((_, i) => i !== removing))
+                  confirm.current.close()
+                }}
+              >
+                {t.remove}
+              </Button>
+            </div>
+          </dialog>
           <Button
-            variant="danger"
             onClick={() => {
-              change(plantings.filter((_, i) => i !== removing))
-              confirm.current.close()
+              notify(null)
+              if (date && !add(false)) return
+              if (!date && !plantings.length) return setError('chooseCrop')
+              next()
             }}
           >
-            {t.remove}
+            {t.next}
           </Button>
-        </div>
-      </dialog>
-      <Button
-        onClick={() => {
-          notify(null)
-          if (date && !add(false)) return
-          if (!date && !plantings.length) return setError('chooseCrop')
-          next()
-        }}
-      >
-        {t.next}
-      </Button>
+        </>
+      )}
     </>
   )
 }

@@ -7,33 +7,35 @@ import {
   MapPinIcon,
   MoonStarsIcon,
   ArrowRightIcon,
-  DropIcon,
-  PlantIcon,
-  SignOutIcon,
-  SnowflakeIcon,
   SunHorizonIcon,
 } from '@phosphor-icons/react'
 import { useFarm } from '../context'
-import { cropStatus, dateKey, sampleNights } from '../farm'
-import { RiskLabel, Button } from '../components/Controls'
+import { cropStatus } from '../farm'
+import { describeNight } from '../weather'
+import { forecastAlert } from '../alerts'
+import { RiskLabel } from '../components/Controls'
 import CropArt from '../components/CropArt'
 import Voice from '../components/Voice'
+import MyCrops from './MyCrops'
+import Forecast, { Source } from './Forecast'
+import Alerts, { Tasks } from './Alerts'
+import Profile from './Profile'
 import photo from '../assets/winter-field.png'
 
-function Outlook({ index, choose }) {
+function Outlook({ nights, index, choose }) {
   const { t, lang } = useFarm()
   return (
     <section className="panel outlook">
       <h2>{t.nights}</h2>
-      {sampleNights.map(({ level, min }, i) => {
+      {nights.map(({ level, min }, i) => {
         const Icon = [MoonStarsIcon, CloudMoonIcon, CloudIcon][i]
         return (
-          <button key={level} onClick={() => choose(i)} aria-pressed={index === i}>
+          <button key={i} onClick={() => choose(i)} aria-pressed={index === i}>
             <Icon weight="duotone" />
             <span>
               {i === 0
                 ? t.tonight
-                : new Date(dateKey(-i) + 'T12:00').toLocaleDateString(lang + '-IN', {
+                : new Date(nights[i].date + 'T12:00').toLocaleDateString(lang + '-IN', {
                     weekday: 'short',
                     day: 'numeric',
                   })}
@@ -68,98 +70,70 @@ function Plantings({ list }) {
   )
 }
 
-function Tasks() {
-  const { t, farm, updateFarm, notify } = useFarm()
-  const today = dateKey()
-  const done = farm.date === today ? farm.done : []
-  function toggle(key) {
-    const next = done.includes(key) ? done.filter((k) => k !== key) : [...done, key]
-    notify(next.length === 2 ? 'done' : 'updated')
-    updateFarm({ date: today, done: next })
-  }
-  return (
-    <section className="panel tasks">
-      <div className="line">
-        <h2>{t.tasks}</h2>
-        <strong>{done.length} / 2</strong>
-      </div>
-      <progress aria-label={t.done} max="2" value={done.length} />
-      {[
-        ['water', DropIcon],
-        ['cover', PlantIcon],
-      ].map(([key, Icon]) => (
-        <label key={key}>
-          <Icon weight="duotone" />
-          <span>{t[key]}</span>
-          <input type="checkbox" checked={done.includes(key)} onChange={() => toggle(key)} />
-        </label>
-      ))}
-    </section>
-  )
-}
-
-export default function Dashboard({ section }) {
-  const { t, lang, farm, location, username, logout } = useFarm()
+function FarmHome({ list }) {
+  const { t, lang, farm, weather } = useFarm()
   const [index, choose] = useState(0)
-  const { min, cloud, wind, level } = sampleNights[index]
-  const list = farm.plantings.map(cropStatus).sort((a, b) => Number(b.sensitive) - Number(a.sensitive))
-  const affected = list.filter((c) => c.sensitive)
-  const action = affected.length > 0 && index === 0
-  const date = new Date(dateKey(-index) + 'T12:00').toLocaleDateString(lang + '-IN', {
+  const nights = weather.nights.slice(7)
+  const night = nights[index]
+  const date = new Date(night.date + 'T12:00').toLocaleDateString(lang + '-IN', {
     weekday: 'long',
     day: 'numeric',
     month: 'short',
   })
-  const outlook = <Outlook index={index} choose={choose} />
-  const plantings = <Plantings list={list} />
-  const tonight = (
-    <section className={'panel conditions ' + level}>
-      <img src={photo} alt="" />
-      <div className="conditions-main">
-        <div className="line">
-          <strong>{index ? date : t.lowTemp}</strong>
-          {section === 'home' && !index && <Voice tasks={action} />}
-        </div>
-        <div className="temp">
-          <b>{min}°C</b>
-          <RiskLabel level={level}>{t[level]}</RiskLabel>
-        </div>
-        {index === 0 && (
+  const time = new Date(2000, 0, 1, night.hour).toLocaleTimeString(lang + '-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+  const alert = index === 0 ? forecastAlert(farm, weather) : null
+  const message = (copy, locale) => describeNight(night, copy, locale)
+  return (
+    <div className="dash-grid">
+      <section className={'panel conditions ' + night.level}>
+        <img src={photo} alt="" />
+        <div className="conditions-main">
+          <div className="line">
+            <strong>{index || weather.source === 'stale' ? date : t.lowTemp}</strong>
+            {alert && <Voice message={message} />}
+          </div>
+          <div className="temp">
+            <b>{night.min}°C</b>
+            <RiskLabel level={night.level}>{t[night.level]}</RiskLabel>
+          </div>
           <p>
-            <SunHorizonIcon />
-            {t.cold}
+            <SunHorizonIcon aria-hidden />
+            {t.coldest} {time}
           </p>
-        )}
-        {level === 'low' && <p>{t.clear}</p>}
-        <div className="metrics">
-          <span>
-            <WindIcon /> {t.wind} <b>{wind} m/s</b>
-          </span>
-          <span>
-            <CloudIcon /> {t.cloud} <b>{cloud}%</b>
-          </span>
+          <div className="metrics">
+            <span>
+              <WindIcon /> {t.wind} <b>{night.wind} m/s</b>
+            </span>
+            <span>
+              <CloudIcon /> {t.cloud} <b>{night.cloud}%</b>
+            </span>
+          </div>
         </div>
+      </section>
+      <div className="side">
+        <Outlook nights={nights} index={index} choose={choose} />
+        <Plantings list={list} />
       </div>
-    </section>
+      {alert && (
+        <>
+          <Tasks alert={alert} />
+          <Link className="text-link" to={'/alerts/' + alert.id}>
+            {t.details}
+            <ArrowRightIcon />
+          </Link>
+        </>
+      )}
+    </div>
   )
-  const alert = affected.length ? (
-    <section className="panel advisory">
-      <div className="line">
-        <h2>
-          <SnowflakeIcon />
-          {t.frost}
-        </h2>
-        <Voice />
-      </div>
-      <p>{t.warning}</p>
-      <strong>{[...new Set(affected.map((p) => t[p.type]))].join(', ')}</strong>
-    </section>
-  ) : (
-    <section className="panel">
-      <h2>{t.noAlerts}</h2>
-      <p>{t.noTasks}</p>
-    </section>
-  )
+}
+
+export default function Dashboard({ section }) {
+  const { t, farm, location, username, weather } = useFarm()
+  const list = farm.plantings.map(cropStatus).sort((a, b) => Number(b.sensitive) - Number(a.sensitive))
+  const weatherPage = ['home', 'forecast'].includes(section)
   return (
     <main className="wrap dashboard">
       <title>{t[section] + ' | FrostGuard'}</title>
@@ -171,55 +145,18 @@ export default function Dashboard({ section }) {
           </p>
         </div>
         <span>
-          {farm.demo ? t.demoFarm : t.practice} · {t.weather}
+          {farm.demo ? t.demoFarm : t.practice}
+          {weatherPage && weather.source !== 'loading'
+            ? ' · ' + t[['live', 'stale'].includes(weather.source) ? 'area' : 'weather']
+            : null}
         </span>
       </div>
-      {section === 'home' && (
-        <div className="dash-grid">
-          {tonight}
-          <div className="side">
-            {outlook}
-            {plantings}
-          </div>
-          {action ? (
-            <Tasks />
-          ) : index === 0 ? (
-            <section className="panel">
-              <p>{t.noTasks}</p>
-            </section>
-          ) : null}
-          {action && (
-            <Link className="text-link" to="/alerts">
-              {t.details}
-              <ArrowRightIcon />
-            </Link>
-          )}
-        </div>
-      )}
-      {section === 'forecast' && (
-        <div className="dash-grid">
-          {tonight}
-          {outlook}
-        </div>
-      )}
-      {section === 'crops' && plantings}
-      {section === 'alerts' && (
-        <div className="dash-grid">
-          {alert}
-          {affected.length > 0 && <Tasks />}
-        </div>
-      )}
-      {section === 'profile' && (
-        <section className="panel settings">
-          <h2>{username}</h2>
-          <p>{farm.email || t.demoFarm}</p>
-          <p>{location}</p>
-
-          <Button icon={SignOutIcon} variant="secondary" onClick={logout}>
-            {t.logout}
-          </Button>
-        </section>
-      )}
+      {weatherPage && <Source />}
+      {section === 'home' && (weather.nights ? <FarmHome list={list} /> : <Plantings list={list} />)}
+      {section === 'forecast' && weather.nights && <Forecast />}
+      {section === 'crops' && <MyCrops list={list} />}
+      {section === 'alerts' && <Alerts />}
+      {section === 'profile' && <Profile />}
     </main>
   )
 }
