@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRightIcon,
@@ -8,13 +9,89 @@ import {
   PlusIcon,
   SnowflakeIcon,
   TranslateIcon,
+  MoonStarsIcon,
+  WindIcon,
+  CloudIcon,
+  DropIcon,
+  CheckCircleIcon,
 } from '@phosphor-icons/react'
 import { languages, useFarm } from '../context'
-import { stages } from '../farm'
+import { dateKey, sampleNights, stages } from '../farm'
 import { featuredCrops, crops } from '../cropCatalog'
 import CropArt from '../components/CropArt'
 import Voice from '../components/Voice'
+import { RiskLabel } from '../components/Controls'
 import field from '../assets/winter-field.png'
+
+function ForecastPreview() {
+  const { t, lang } = useFarm()
+  const [selected, select] = useState(0)
+  const night = sampleNights[selected]
+  return (
+    <section className="wrap section frost-preview" id="forecast-preview">
+      <div className="frost-preview-intro">
+        <h2>{t.previewHeading}</h2>
+        <p>{t.previewLead}</p>
+      </div>
+      <div className="field-comparison">
+        <section className="field-reading" aria-label={t.nights}>
+          <h3>
+            <MoonStarsIcon weight="duotone" aria-hidden />
+            {t.nights}
+          </h3>
+          <div className="night-picker" role="group" aria-label={t.nights}>
+            {sampleNights.map((entry, i) => (
+              <button
+                key={entry.level}
+                type="button"
+                aria-pressed={selected === i}
+                onClick={() => select(i)}
+              >
+                <span>
+                  {!i
+                    ? t.tonight
+                    : new Date(dateKey(-i) + 'T12:00').toLocaleDateString(lang + '-IN', {
+                        weekday: 'short',
+                      })}
+                </span>
+                <b>{entry.min}°C</b>
+              </button>
+            ))}
+          </div>
+          <div className="field-metrics">
+            <span>
+              <WindIcon aria-hidden /> {t.wind} <strong>{night.wind} m/s</strong>
+            </span>
+            <span>
+              <CloudIcon aria-hidden /> {t.cloud} <strong>{night.cloud}%</strong>
+            </span>
+          </div>
+        </section>
+        <section className="field-notes" aria-live="polite">
+          <RiskLabel level={night.level}>{t[night.level]}</RiskLabel>
+          <h3>{night.level === 'low' ? t.noAlerts : t.tasks}</h3>
+          {night.level === 'low' ? (
+            <p>
+              <CheckCircleIcon aria-hidden />
+              {t.clear}
+            </p>
+          ) : (
+            <ul>
+              <li>
+                <DropIcon weight="duotone" aria-hidden />
+                {t.water}
+              </li>
+              <li>
+                <PlantIcon weight="duotone" aria-hidden />
+                {t.cover}
+              </li>
+            </ul>
+          )}
+        </section>
+      </div>
+    </section>
+  )
+}
 
 export default function Landing() {
   const { t, openFarm, lang, changeLanguage } = useFarm()
@@ -53,21 +130,23 @@ export default function Landing() {
               ))}
             </div>
           </div>
-          <div className="photograph">
-            <img src={field} alt="" fetchPriority="high" />
+          <figure className="photograph">
+            <img src={field} alt={t.fieldPhoto} fetchPriority="high" />
             <div className="notice">
               <div className="snow">
                 <SnowflakeIcon weight="bold" />
               </div>
               <div>
                 <small>{t.sample}</small>
-                <strong>{t.frost} · 2°C</strong>
+                <strong>{t.frost}</strong>
               </div>
+              <span className="notice-reading">2°C</span>
               <Voice />
             </div>
-          </div>
+          </figure>
         </div>
       </section>
+      <ForecastPreview />
       <section className="wrap section" id="how">
         <h2>{t.how}</h2>
         <div className="process">
@@ -75,9 +154,12 @@ export default function Landing() {
             ['locate', MapPinIcon],
             ['plant', PlantIcon],
             ['protect', BellRingingIcon],
-          ].map(([key, Icon]) => (
+          ].map(([key, Icon], i) => (
             <article key={key}>
-              <Icon weight="duotone" />
+              <div className="process-marker">
+                <Icon weight="duotone" aria-hidden />
+                <span>{i + 1}</span>
+              </div>
               <div>
                 <h3>{t[key]}</h3>
                 <p>{t[key + 'Desc']}</p>

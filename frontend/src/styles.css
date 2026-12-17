@@ -5,6 +5,7 @@
 @import "./app.css";
 @import "./weather.css";
 @import "./catalog.css";
+@import "./editorial.css";
 
 @theme {
   --font-sans: "DM Sans Variable", "Noto Sans Devanagari Variable", "Noto Sans Gurmukhi Variable", sans-serif;

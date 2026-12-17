@@ -174,5 +174,8 @@
   "temperature": "Temperature",
   "metrics": "Weather measurements",
   "metricNote": "Wind and cloud cover are shown at the coldest hour of each night.",
-  "changeCrop": "Change crop"
+  "changeCrop": "Change crop",
+  "previewHeading": "From forecast to field",
+  "previewLead": "Choose an example night to see the frost risk and what the warning would suggest.",
+  "fieldPhoto": "Frost on potato plants at sunrise near a farm worker"
 }
