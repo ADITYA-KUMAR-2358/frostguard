@@ -66,7 +66,22 @@ export function overnight(hourly, day) {
 export function cachedWeather(cell) {
   try {
     const cached = JSON.parse(localStorage.getItem('frostguard.weather.' + cell))
-    return cached?.nights?.length === 10 ? cached : null
+    if (
+      !Number.isFinite(cached?.time) ||
+      typeof cached.day !== 'string' ||
+      !Array.isArray(cached.nights) ||
+      cached.nights.length !== 10
+    )
+      return null
+    return cached.nights.every(
+      (night) =>
+        night &&
+        typeof night.date === 'string' &&
+        [night.min, night.cloud, night.wind, night.hour].every(Number.isFinite) &&
+        ['low', 'medium', 'high'].includes(night.level),
+    )
+      ? cached
+      : null
   } catch {
     return null
   }

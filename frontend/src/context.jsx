@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircleIcon, WarningIcon, XIcon } from '@phosphor-icons/react'
 import en from './locales/en.json'
@@ -29,6 +29,7 @@ export function FarmProvider({ children }) {
     return Object.hasOwn(words, locale) ? locale : 'en'
   })
   const [farms, setFarms] = useState(() => read('farms') || {})
+  const farmsRef = useRef(farms)
   const [active, setActive] = useState(() => read('active'))
   const [toast, setToast] = useState(null)
   const t = words[lang]
@@ -54,7 +55,9 @@ export function FarmProvider({ children }) {
     save('lang', value)
   }
   function updateFarm(data, id = active) {
-    const next = { ...farms, [id]: { ...farms[id], ...data } }
+    const current = farmsRef.current
+    const next = { ...current, [id]: { ...current[id], ...data } }
+    farmsRef.current = next
     setFarms(next)
     save('farms', next)
   }

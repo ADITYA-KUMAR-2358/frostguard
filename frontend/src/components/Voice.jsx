@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { SpeakerHighIcon, StopCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useFarm, languages, words } from '../context'
 
@@ -16,15 +16,20 @@ export default function Voice({ tasks = true, message, auto = false }) {
       setPlaying(false)
     }
   }
+  const autoplay = useEffectEvent(() => speak(lang))
   useEffect(() => {
     setFallback(null)
     speech?.getVoices()
-    if (auto) speak(lang)
-    return stop
-  }, [lang, auto, message])
+    // Wait until the component is settled before requesting playback.
+    const timer = auto ? setTimeout(autoplay, 0) : null
+    return () => {
+      clearTimeout(timer)
+      stop()
+    }
+  }, [lang, auto, speech])
 
   function speak(code) {
-    if (playing) return stop()
+    if (current.current) return stop()
     if (!speech || !window.SpeechSynthesisUtterance) return setFallback([])
     const voices = speech.getVoices()
     const find = (locale) => voices.find((v) => v.lang.split(/[-_]/)[0] === locale)

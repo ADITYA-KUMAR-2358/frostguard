@@ -29,6 +29,7 @@ Visit `/design` in development to compare themes, sample risk levels and type in
 ## Production check
 
 ```sh
+npm test
 npm run build
 npm run preview
 ```

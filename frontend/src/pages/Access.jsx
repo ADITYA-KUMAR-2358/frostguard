@@ -71,8 +71,9 @@ export function LocationStep({ place, choose, next }) {
   async function search(e) {
     e.preventDefault()
     const signal = begin('search')
+    const timeout = AbortSignal.timeout(10000)
     try {
-      const list = await findPlaces(query.trim(), lang, signal)
+      const list = await findPlaces(query.trim(), lang, AbortSignal.any([signal, timeout]))
       if (signal.aborted) return
       setResults(list)
       if (!list.length) setError('placeErr')
@@ -164,6 +165,7 @@ export function CropStep({ plantings, change, next }) {
   const [error, setError] = useState('')
   const [removing, setRemoving] = useState(null)
   const confirm = useRef(null)
+  const sowingInput = useRef(null)
   const [pickerId, setPickerId] = useState(0)
   function add(showFeedback = true) {
     const name = type.trim().replace(/\s+/g, ' ').normalize('NFC')
@@ -196,6 +198,7 @@ export function CropStep({ plantings, change, next }) {
       <CropPicker
         key={pickerId}
         value={type}
+        onPick={() => sowingInput.current?.focus()}
         onChange={(value) => {
           setType(value)
           setError('')
@@ -208,6 +211,7 @@ export function CropStep({ plantings, change, next }) {
       )}
       <Field
         label={t.sown}
+        ref={sowingInput}
         type="date"
         value={date}
         min="1900-01-01"

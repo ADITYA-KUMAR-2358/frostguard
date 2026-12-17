@@ -4,7 +4,7 @@ import { useFarm } from '../context'
 import { crops, featuredCrops, groups, matchCrop } from '../cropCatalog'
 import CropArt from './CropArt'
 
-export default function CropPicker({ value, onChange }) {
+export default function CropPicker({ value, onChange, onPick }) {
   const { t } = useFarm()
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState(false)
@@ -18,13 +18,16 @@ export default function CropPicker({ value, onChange }) {
     setCustom(false)
     setQuery('')
     setExpanded(false)
+    onPick()
   }
   if (value && !custom && crops.includes(value)) {
     return (
       <div className="chosen-crop">
-        <CropArt type={value}/>
+        <CropArt type={value} />
         <strong>{t[value]}</strong>
-        <button type="button" className="text-link" onClick={()=>onChange('')}>{t.changeCrop}</button>
+        <button type="button" className="text-link" onClick={() => onChange('')}>
+          {t.changeCrop}
+        </button>
       </div>
     )
   }
